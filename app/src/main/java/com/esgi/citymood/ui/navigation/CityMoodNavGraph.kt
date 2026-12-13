@@ -22,15 +22,20 @@ import androidx.navigation.compose.rememberNavController
 import com.esgi.citymood.data.local.CityMoodDatabase
 import com.esgi.citymood.data.local.SessionManager
 import com.esgi.citymood.data.repository.AuthRepository
+import com.esgi.citymood.data.repository.NotebookRepository
 import com.esgi.citymood.data.repository.PlaceRepository
+import com.esgi.citymood.model.Place
 import com.esgi.citymood.ui.components.BottomNavItem
 import com.esgi.citymood.ui.components.CityMoodBottomBar
 import com.esgi.citymood.ui.screens.auth.AuthScreen
 import com.esgi.citymood.ui.screens.auth.AuthViewModel
 import com.esgi.citymood.ui.screens.declic.DeclicScreen
+import com.esgi.citymood.ui.screens.detail.PlaceDetailScreen
+import com.esgi.citymood.ui.screens.detail.PlaceDetailViewModel
 import com.esgi.citymood.ui.screens.map.MapScreen
 import com.esgi.citymood.ui.screens.map.MapViewModel
 import com.esgi.citymood.ui.screens.notebooks.NotebooksScreen
+import com.esgi.citymood.ui.screens.notebooks.NotebooksViewModel
 import com.esgi.citymood.ui.screens.planner.PlannerScreen
 import com.esgi.citymood.ui.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
@@ -40,19 +45,39 @@ private const val SESSION_LOADING = -1L
 @Composable
 fun CityMoodNavGraph() {
     val context = LocalContext.current.applicationContext
+    val database = remember { CityMoodDatabase.getInstance(context) }
     val authRepository = remember {
         AuthRepository(
-            userDao = CityMoodDatabase.getInstance(context).userDao(),
+            userDao = database.userDao(),
             sessionManager = SessionManager(context)
         )
     }
     val placeRepository = remember { PlaceRepository() }
+    val notebookRepository = remember {
+        NotebookRepository(
+            notebookDao = database.notebookDao(),
+            savedPlaceDao = database.savedPlaceDao()
+        )
+    }
+    var selectedDetailPlace by remember { mutableStateOf<Place?>(null) }
 
     val loggedInUserId by authRepository.loggedInUserId.collectAsStateWithLifecycle(
         initialValue = SESSION_LOADING
     )
+    var isSessionChecked by remember { mutableStateOf(false) }
 
-    if (loggedInUserId == SESSION_LOADING) return
+    LaunchedEffect(loggedInUserId) {
+        if (loggedInUserId == SESSION_LOADING) return@LaunchedEffect
+        val id = loggedInUserId
+        if (id != null && authRepository.getUserById(id) == null) {
+            Log.w("CityMoodAuth", "Session obsolète (userId=$id absent de Room) — réinitialisation")
+            authRepository.logout()
+        } else {
+            isSessionChecked = true
+        }
+    }
+
+    if (!isSessionChecked) return
 
     val navController = rememberNavController()
     val startDestination = remember {
@@ -135,6 +160,10 @@ fun CityMoodNavGraph() {
                     onMoodSelected = mapViewModel::onMoodSelected,
                     onBudgetSelected = mapViewModel::onBudgetSelected,
                     onPlaceSelected = mapViewModel::onPlaceSelected,
+                    onPlaceDetailClick = { place ->
+                        selectedDetailPlace = place
+                        navController.navigate(Routes.PLACE_DETAIL)
+                    },
                     onLocationPermissionResult = mapViewModel::onLocationPermissionResult,
                     onLocationUpdated = mapViewModel::onLocationUpdated,
                     onCameraIdle = mapViewModel::onCameraIdle,
@@ -152,7 +181,29 @@ fun CityMoodNavGraph() {
             }
 
             composable(Routes.NOTEBOOKS) {
-                NotebooksScreen()
+                val userId = loggedInUserId
+                if (userId != null && userId != SESSION_LOADING) {
+                    val notebooksViewModel: NotebooksViewModel = viewModel(
+                        key = "notebooks_$userId",
+                        factory = NotebooksViewModel.provideFactory(
+                            userId = userId,
+                            notebookRepository = notebookRepository
+                        )
+                    )
+                    val notebooksUiState by notebooksViewModel.uiState.collectAsStateWithLifecycle()
+
+                    NotebooksScreen(
+                        uiState = notebooksUiState,
+                        onSelectNotebook = notebooksViewModel::selectNotebook,
+                        onCreateNotebook = notebooksViewModel::createNotebook,
+                        onDeleteNotebook = notebooksViewModel::deleteNotebook,
+                        onPlaceClick = { place ->
+                            selectedDetailPlace = place
+                            navController.navigate(Routes.PLACE_DETAIL)
+                        },
+                        onRemovePlace = notebooksViewModel::removePlace
+                    )
+                }
             }
 
             composable(Routes.DECLIC) {
@@ -161,6 +212,30 @@ fun CityMoodNavGraph() {
 
             composable(Routes.PLANNER) {
                 PlannerScreen()
+            }
+
+            composable(Routes.PLACE_DETAIL) {
+                val place = selectedDetailPlace
+                val userId = loggedInUserId
+                if (place != null && userId != null && userId != SESSION_LOADING) {
+                    val detailViewModel: PlaceDetailViewModel = viewModel(
+                        key = "detail_${userId}_${place.id}",
+                        factory = PlaceDetailViewModel.provideFactory(
+                            userId = userId,
+                            place = place,
+                            notebookRepository = notebookRepository
+                        )
+                    )
+                    val detailUiState by detailViewModel.uiState.collectAsStateWithLifecycle()
+
+                    PlaceDetailScreen(
+                        place = place,
+                        uiState = detailUiState,
+                        onBackClick = { navController.popBackStack() },
+                        onToggleNotebook = detailViewModel::toggleNotebook,
+                        onCreateNotebook = detailViewModel::createNotebookAndSave
+                    )
+                }
             }
         }
     }

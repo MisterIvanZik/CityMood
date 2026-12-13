@@ -4,17 +4,27 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.esgi.citymood.data.local.dao.NotebookDao
+import com.esgi.citymood.data.local.dao.SavedPlaceDao
 import com.esgi.citymood.data.local.dao.UserDao
+import com.esgi.citymood.data.local.entity.NotebookEntity
+import com.esgi.citymood.data.local.entity.SavedPlaceEntity
 import com.esgi.citymood.data.local.entity.UserEntity
 
 @Database(
-    entities = [UserEntity::class],
-    version = 1,
+    entities = [
+        UserEntity::class,
+        NotebookEntity::class,
+        SavedPlaceEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 abstract class CityMoodDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
+    abstract fun notebookDao(): NotebookDao
+    abstract fun savedPlaceDao(): SavedPlaceDao
 
     companion object {
         @Volatile
@@ -26,7 +36,10 @@ abstract class CityMoodDatabase : RoomDatabase() {
                     context.applicationContext,
                     CityMoodDatabase::class.java,
                     "citymood.db"
-                ).build().also { instance = it }
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { instance = it }
             }
         }
     }

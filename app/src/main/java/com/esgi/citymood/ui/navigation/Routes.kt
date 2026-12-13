@@ -7,4 +7,5 @@ object Routes {
     const val NOTEBOOKS = "notebooks"
     const val DECLIC = "declic"
     const val PLANNER = "planner"
+    const val PLACE_DETAIL = "place_detail"
 }

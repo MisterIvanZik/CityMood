@@ -73,6 +73,7 @@ fun MapScreen(
     onMoodSelected: (Mood) -> Unit,
     onBudgetSelected: (Budget) -> Unit,
     onPlaceSelected: (Place?) -> Unit,
+    onPlaceDetailClick: (Place) -> Unit,
     onLocationPermissionResult: (Boolean) -> Unit,
     onLocationUpdated: (Double, Double) -> Unit,
     onCameraIdle: (Double, Double) -> Unit,
@@ -198,6 +199,7 @@ fun MapScreen(
         uiState.selectedPlace?.let { place ->
             PlacePreviewCard(
                 place = place,
+                onClick = { onPlaceDetailClick(place) },
                 onCloseClick = { onPlaceSelected(null) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

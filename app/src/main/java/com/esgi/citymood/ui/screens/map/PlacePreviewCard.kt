@@ -37,10 +37,12 @@ import com.esgi.citymood.ui.theme.CityMoodTheme
 @Composable
 fun PlacePreviewCard(
     place: Place,
+    onClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp)
     ) {
@@ -157,6 +159,14 @@ fun PlacePreviewCard(
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "Voir la fiche détaillée →",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -176,6 +186,7 @@ private fun PlacePreviewCardPreview() {
                 longitude = 2.3522,
                 openingHours = "Mo-Su 12:00-23:00"
             ),
+            onClick = {},
             onCloseClick = {},
             modifier = Modifier.padding(16.dp)
         )
