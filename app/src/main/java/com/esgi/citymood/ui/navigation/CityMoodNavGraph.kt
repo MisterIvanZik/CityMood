@@ -22,12 +22,14 @@ import androidx.navigation.compose.rememberNavController
 import com.esgi.citymood.data.local.CityMoodDatabase
 import com.esgi.citymood.data.local.SessionManager
 import com.esgi.citymood.data.repository.AuthRepository
+import com.esgi.citymood.data.repository.PlaceRepository
 import com.esgi.citymood.ui.components.BottomNavItem
 import com.esgi.citymood.ui.components.CityMoodBottomBar
 import com.esgi.citymood.ui.screens.auth.AuthScreen
 import com.esgi.citymood.ui.screens.auth.AuthViewModel
 import com.esgi.citymood.ui.screens.declic.DeclicScreen
 import com.esgi.citymood.ui.screens.map.MapScreen
+import com.esgi.citymood.ui.screens.map.MapViewModel
 import com.esgi.citymood.ui.screens.notebooks.NotebooksScreen
 import com.esgi.citymood.ui.screens.planner.PlannerScreen
 import com.esgi.citymood.ui.screens.welcome.WelcomeScreen
@@ -44,6 +46,7 @@ fun CityMoodNavGraph() {
             sessionManager = SessionManager(context)
         )
     }
+    val placeRepository = remember { PlaceRepository() }
 
     val loggedInUserId by authRepository.loggedInUserId.collectAsStateWithLifecycle(
         initialValue = SESSION_LOADING
@@ -115,6 +118,10 @@ fun CityMoodNavGraph() {
             composable(Routes.MAP) {
                 val scope = rememberCoroutineScope()
                 var userName by remember { mutableStateOf("") }
+                val mapViewModel: MapViewModel = viewModel(
+                    factory = MapViewModel.provideFactory(placeRepository)
+                )
+                val mapUiState by mapViewModel.uiState.collectAsStateWithLifecycle()
 
                 LaunchedEffect(loggedInUserId) {
                     loggedInUserId?.let { id ->
@@ -123,7 +130,16 @@ fun CityMoodNavGraph() {
                 }
 
                 MapScreen(
+                    uiState = mapUiState,
                     userName = userName,
+                    onMoodSelected = mapViewModel::onMoodSelected,
+                    onBudgetSelected = mapViewModel::onBudgetSelected,
+                    onPlaceSelected = mapViewModel::onPlaceSelected,
+                    onLocationPermissionResult = mapViewModel::onLocationPermissionResult,
+                    onLocationUpdated = mapViewModel::onLocationUpdated,
+                    onCameraIdle = mapViewModel::onCameraIdle,
+                    onSearchInArea = mapViewModel::onSearchInArea,
+                    onRetryClick = mapViewModel::retry,
                     onLogoutClick = {
                         scope.launch {
                             authRepository.logout()
