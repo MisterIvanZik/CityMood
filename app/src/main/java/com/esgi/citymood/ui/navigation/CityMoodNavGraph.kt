@@ -30,6 +30,7 @@ import com.esgi.citymood.ui.components.CityMoodBottomBar
 import com.esgi.citymood.ui.screens.auth.AuthScreen
 import com.esgi.citymood.ui.screens.auth.AuthViewModel
 import com.esgi.citymood.ui.screens.declic.DeclicScreen
+import com.esgi.citymood.ui.screens.declic.DeclicViewModel
 import com.esgi.citymood.ui.screens.detail.PlaceDetailScreen
 import com.esgi.citymood.ui.screens.detail.PlaceDetailViewModel
 import com.esgi.citymood.ui.screens.map.MapScreen
@@ -207,7 +208,22 @@ fun CityMoodNavGraph() {
             }
 
             composable(Routes.DECLIC) {
-                DeclicScreen()
+                val declicViewModel: DeclicViewModel = viewModel(
+                    factory = DeclicViewModel.provideFactory(placeRepository)
+                )
+                val declicUiState by declicViewModel.uiState.collectAsStateWithLifecycle()
+
+                DeclicScreen(
+                    uiState = declicUiState,
+                    onMoodSelected = declicViewModel::selectMood,
+                    onBudgetSelected = declicViewModel::selectBudget,
+                    onLocationUpdated = declicViewModel::updateLocation,
+                    onLaunchClick = declicViewModel::launchDeclic,
+                    onPlaceDetailClick = { place ->
+                        selectedDetailPlace = place
+                        navController.navigate(Routes.PLACE_DETAIL)
+                    }
+                )
             }
 
             composable(Routes.PLANNER) {
