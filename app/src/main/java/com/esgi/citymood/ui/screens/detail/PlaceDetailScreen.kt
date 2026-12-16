@@ -51,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -223,7 +222,7 @@ private fun PlaceHeroBanner(
                 .statusBarsPadding()
                 .padding(16.dp)
                 .size(42.dp)
-                .background(Color.White.copy(alpha = 0.92f), CircleShape)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), CircleShape)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
