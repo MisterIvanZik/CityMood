@@ -61,6 +61,7 @@ import com.esgi.citymood.data.local.entity.NotebookEntity
 import com.esgi.citymood.model.Budget
 import com.esgi.citymood.model.Mood
 import com.esgi.citymood.model.Place
+import com.esgi.citymood.ui.components.PlaceBadgesRow
 import com.esgi.citymood.ui.theme.CityMoodTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +97,11 @@ fun PlaceDetailScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 20.dp)
             ) {
-                PlaceBadgesRow(place = place)
+                PlaceBadgesRow(
+                    mood = place.mood,
+                    budget = place.budget,
+                    showBudgetLabel = true
+                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -228,51 +233,6 @@ private fun PlaceHeroBanner(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Retour",
                 tint = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
-@Composable
-private fun PlaceBadgesRow(place: Place) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = place.mood.color.copy(alpha = 0.14f)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = place.mood.icon,
-                    contentDescription = null,
-                    tint = place.mood.color,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = place.mood.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = place.mood.color,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-        ) {
-            Text(
-                text = "${place.budget.symbol} · ${place.budget.label}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
     }
