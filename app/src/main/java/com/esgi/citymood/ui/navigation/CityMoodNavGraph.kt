@@ -24,6 +24,7 @@ import com.esgi.citymood.data.local.SessionManager
 import com.esgi.citymood.data.repository.AuthRepository
 import com.esgi.citymood.data.repository.NotebookRepository
 import com.esgi.citymood.data.repository.PlaceRepository
+import com.esgi.citymood.data.repository.PlannerRepository
 import com.esgi.citymood.model.Place
 import com.esgi.citymood.ui.components.BottomNavItem
 import com.esgi.citymood.ui.components.CityMoodBottomBar
@@ -38,6 +39,7 @@ import com.esgi.citymood.ui.screens.map.MapViewModel
 import com.esgi.citymood.ui.screens.notebooks.NotebooksScreen
 import com.esgi.citymood.ui.screens.notebooks.NotebooksViewModel
 import com.esgi.citymood.ui.screens.planner.PlannerScreen
+import com.esgi.citymood.ui.screens.planner.PlannerViewModel
 import com.esgi.citymood.ui.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
 
@@ -59,6 +61,9 @@ fun CityMoodNavGraph() {
             notebookDao = database.notebookDao(),
             savedPlaceDao = database.savedPlaceDao()
         )
+    }
+    val plannerRepository = remember {
+        PlannerRepository(eveningPlanDao = database.eveningPlanDao())
     }
     var selectedDetailPlace by remember { mutableStateOf<Place?>(null) }
 
@@ -227,7 +232,26 @@ fun CityMoodNavGraph() {
             }
 
             composable(Routes.PLANNER) {
-                PlannerScreen()
+                val userId = loggedInUserId
+                if (userId != null && userId != SESSION_LOADING) {
+                    val plannerViewModel: PlannerViewModel = viewModel(
+                        key = "planner_$userId",
+                        factory = PlannerViewModel.provideFactory(
+                            userId = userId,
+                            notebookRepository = notebookRepository,
+                            plannerRepository = plannerRepository
+                        )
+                    )
+                    val plannerUiState by plannerViewModel.uiState.collectAsStateWithLifecycle()
+
+                    PlannerScreen(
+                        uiState = plannerUiState,
+                        onSelectStep1 = plannerViewModel::selectStep1,
+                        onSelectStep2 = plannerViewModel::selectStep2,
+                        onSavePlan = plannerViewModel::savePlan,
+                        onDeletePlan = plannerViewModel::deletePlan
+                    )
+                }
             }
 
             composable(Routes.PLACE_DETAIL) {
